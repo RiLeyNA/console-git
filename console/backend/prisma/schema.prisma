@@ -1,0 +1,311 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// ============================================================================
+// BOLO (Be On the Lookout) Models
+// ============================================================================
+
+model BoloPeople {
+  id           Int     @id @default(autoincrement())
+  creator      Int?
+  target       String? @db.VarChar(256)
+  reason       String? @db.VarChar(256)
+  description  String? @db.Text
+  lastLocation String? @map("last_location") @db.VarChar(256)
+  priority     Int?
+
+  @@map("bolo_peoples")
+}
+
+model BoloVehicle {
+  id           Int     @id @default(autoincrement())
+  creator      Int?
+  target       String? @db.VarChar(256)
+  reason       String? @db.VarChar(256)
+  description  String? @db.Text
+  lastLocation String? @map("last_location") @db.VarChar(256)
+  priority     Int?
+
+  @@map("bolo_vehicle")
+}
+
+// ============================================================================
+// Case Files Models
+// ============================================================================
+
+model Casefile {
+  id          Int      @id @default(autoincrement())
+  creator     Int
+  title       String   @db.VarChar(32)
+  severity    Int
+  subject     String   @db.VarChar(128)
+  description String   @db.Text
+  evidence    String   @db.Text
+  witnesses   String   @db.Text
+  detectives  String   @db.VarChar(128)
+  reasons     String   @db.VarChar(256)
+  status      Int?     @default(1) @db.SmallInt
+
+  comments CasefileComment[]
+
+  @@map("casefiles")
+}
+
+model CasefileComment {
+  id      Int    @id @default(autoincrement())
+  creator Int
+  text    String @db.Text
+  cfId    Int    @map("cf_id")
+
+  casefile Casefile @relation(fields: [cfId], references: [id])
+
+  @@map("casefiles_comments")
+}
+
+// ============================================================================
+// Characters Models (NCIC/DMV/FLD Database)
+// ============================================================================
+
+model Character {
+  id             Int     @id @default(autoincrement())
+  owner          Int?
+  name           String? @db.VarChar(65)
+  birth          String  @db.VarChar(16)
+  sex            Int
+  race           Int
+  drivingLicense Int     @map("driving_license")
+  gunLicense     Int     @map("gun_license")
+  address        String  @db.VarChar(128)
+  work           String  @db.VarChar(256)
+  description    String  @db.Text
+  ssn            String  @db.VarChar(32)
+  medDiseases    String  @map("med_diseases") @db.VarChar(256)
+  medAllergy     String  @map("med_allergy") @db.VarChar(256)
+  medDrugs       String  @map("med_drugs") @db.VarChar(256)
+  medContact     String  @map("med_contact") @db.VarChar(256)
+  medHeight      String  @map("med_height") @db.VarChar(65)
+  medWeight      String  @map("med_weight") @db.VarChar(65)
+  image          String  @db.VarChar(128)
+
+  vehicles  CharacterVehicle[]
+  weapons   CharacterWeapon[]
+  citations Citation[]
+
+  @@map("characters")
+}
+
+model CharacterVehicle {
+  id          Int    @id @default(autoincrement())
+  owner       Int
+  charId      Int    @map("char_id")
+  mark        String @db.VarChar(64)
+  model       String @db.VarChar(64)
+  plate       String @db.VarChar(16)
+  color       String @db.VarChar(32)
+  description String @db.Text
+  vin         String @unique @db.VarChar(32)
+
+  character Character @relation(fields: [charId], references: [id])
+
+  @@map("characters_vehicles")
+}
+
+model CharacterWeapon {
+  id     Int    @id @default(autoincrement())
+  owner  Int
+  charId Int    @map("char_id")
+  model  String @db.VarChar(64)
+  serial String @db.VarChar(16)
+
+  character Character @relation(fields: [charId], references: [id])
+
+  @@map("characters_weapons")
+}
+
+// ============================================================================
+// Citations & Arrests Models
+// ============================================================================
+
+model Citation {
+  id          Int    @id @default(autoincrement())
+  charId      Int    @map("char_id")
+  creator     Int
+  reasons     String @db.VarChar(128)
+  time        String @db.VarChar(8)
+  details     String @db.VarChar(512)
+  amount      Int
+  location    String @db.VarChar(96)
+  title       String @db.VarChar(32)
+  payTime     Int?   @default(0) @map("pay_time")
+  status      Int?   @default(0)
+  createdTime Int    @map("created_time")
+
+  character Character @relation(fields: [charId], references: [id])
+
+  @@map("citations")
+}
+
+// ============================================================================
+// Departments Model
+// ============================================================================
+
+model Department {
+  id              Int     @id @default(autoincrement())
+  name            String? @db.VarChar(65)
+  groups          String? @db.VarChar(65)
+  trainingField   String? @map("training_field") @db.VarChar(65)
+  type            Int?
+  supervisorGroup Int?    @map("supervisor_group") @db.UnsignedInt
+
+  @@map("departments")
+}
+
+// ============================================================================
+// Report Blanks Model
+// ============================================================================
+
+model ReportBlank {
+  id          Int    @id @default(autoincrement())
+  creator     Int
+  rbFrom      String @map("rb_from") @db.VarChar(32)
+  rbTo        String @map("rb_to") @db.VarChar(32)
+  rank        String @db.VarChar(32)
+  time        String @db.VarChar(16)
+  description String @db.Text
+  department  Int
+  additional  String @db.Text
+  status      Int    @default(1)
+
+  @@map("report_blanks")
+}
+
+// ============================================================================
+// Authentication Models
+// ============================================================================
+
+model Session {
+  id        Int     @id @default(autoincrement())
+  hash      String? @db.VarChar(65)
+  useragent String? @db.VarChar(255)
+  ip        String? @db.VarChar(65)
+  fid       Int?
+  active    Int?    @default(1)
+
+  @@map("sessions")
+}
+
+// ============================================================================
+// Settings Model
+// ============================================================================
+
+model Setting {
+  id     Int     @id @default(autoincrement())
+  sKey   String? @unique @map("s_key") @db.VarChar(65)
+  sValue String? @map("s_value") @db.VarChar(255)
+  sApi   Int?    @map("s_api")
+
+  @@map("settings")
+}
+
+// ============================================================================
+// Situations Models (Calls/Incidents)
+// ============================================================================
+
+model Situation {
+  id                Int     @id @default(autoincrement())
+  creator           Int?
+  street            String? @db.VarChar(65)
+  intersectedStreet String? @map("intersected_street") @db.VarChar(65)
+  block             String? @db.VarChar(65)
+  issuerName        String? @map("issuer_name") @db.VarChar(65)
+  description       String? @db.Text
+  displayTitle      String? @map("display_title") @db.VarChar(65)
+  displayType       String? @map("display_type") @db.VarChar(65)
+  status            Int?    @default(1)
+  code4             Int?    @default(0) @map("code_4")
+
+  attachedUnits SituationAttached[]
+  logs          SituationLog[]
+
+  @@map("situations")
+}
+
+model SituationAttached {
+  id      Int  @id @default(autoincrement())
+  sitId   Int? @map("sit_id")
+  unitId  Int? @map("unit_id")
+  arrived Int?
+
+  situation Situation? @relation(fields: [sitId], references: [id])
+
+  @@map("situations_attached")
+}
+
+model SituationLog {
+  id          Int     @id @default(autoincrement())
+  sitId       Int?    @map("sit_id")
+  isAuto      Int?    @map("is_auto")
+  creatorName String? @map("creator_name") @db.VarChar(65)
+  message     String? @db.VarChar(512)
+
+  situation Situation? @relation(fields: [sitId], references: [id])
+
+  @@map("situations_logs")
+}
+
+// ============================================================================
+// Units Model (Active Officers/Dispatchers)
+// ============================================================================
+
+model Unit {
+  id     Int  @id @default(autoincrement())
+  uid    Int? @unique
+  type   Int?
+  status Int?
+  dept   Int?
+
+  @@map("units")
+}
+
+// ============================================================================
+// Users Model
+// ============================================================================
+
+model User {
+  id           Int     @id @default(autoincrement())
+  fid          Int?    @unique
+  department   Int?
+  steamId      String? @map("steam_id") @db.VarChar(65)
+  mutedButtons Int?    @default(0) @map("muted_buttons")
+  notebook     String? @db.Text
+  name         String? @db.VarChar(65)
+  wallpaper    String  @default("") @db.VarChar(128)
+
+  @@map("users")
+}
+
+// ============================================================================
+// Warrants Model
+// ============================================================================
+
+model Warrant {
+  id          Int    @id @default(autoincrement())
+  type        Int
+  name        String @db.VarChar(128)
+  description String @db.Text
+  issuedBy    Int    @map("issued_by")
+  date        String @db.VarChar(16)
+  status      Int    @default(0)
+  additional  String @default("") @db.VarChar(1024)
+
+  @@map("warrants")
+}
